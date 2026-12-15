@@ -1,0 +1,19 @@
+# the built binary
+/narcotics-dangerous-drugs-register
+/narcotics-dangerous-drugs-register.exe
+
+# the register — prescriber and patient details, never commit them
+*-data.json
+*-data.json.tmp-*
+controlled-drugs-register.csv
+drug-list.csv
+
+# scratch space for local test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

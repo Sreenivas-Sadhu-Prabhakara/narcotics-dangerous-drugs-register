@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Narcotics &amp; Dangerous Drugs Register · Open MSME</title>
+<meta name="description" content="A free, single-binary controlled-drugs register for pharmacies and clinics in India and the Philippines. Every running balance is derived by replaying receipts and issues, never stored. The log is append-only and hash-chained with SHA-256, with a verify operation that names the exact entry where the chain breaks.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Controlled Drugs Register <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Health &amp; pharmacy · India and the Philippines</p>
+    <h1>Running-balance register for narcotic and psychotropic drugs</h1>
+    <p class="lede">A controlled-drugs register is the one book where a discrepancy is not a bookkeeping problem. This one derives every balance by replaying the entries, refuses to let you take out more than went in, and hash-chains the log so that altering it after the fact is detectable rather than tidy.</p>
+    <div class="who">
+      <span class="pill">Pharmacies and clinics dispensing controlled drugs</span>
+      <span class="pill reg">NDPS Rules (IN) · PDEA / FDA dangerous drugs rules (PH)</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+
+    <p>It keeps a per-drug register of receipts and issues, captures the prescriber and the patient on every issue, derives the running balance, and makes the whole log tamper-evident. Five things about it are structural rather than cosmetic, and each one is a decision about what the tool refuses to do.</p>
+
+    <h3>1. The balance is derived, never stored</h3>
+    <p>There is no balance field anywhere in the data model — not on a drug, not on an entry, not on the register. Every figure you see is the sum of the effects of every entry for that drug, replayed in order, recomputed each time it is asked for. Replaying a few thousand entries costs microseconds, and the alternative — a stored total kept in step by hand — is the single thing that makes a controlled-drugs register worthless when it is wrong, because it can be edited into agreement with a shortfall.</p>
+    <p>The corollary is that <strong>an issue larger than the derived balance is refused outright</strong>, loudly, with nothing recorded:</p>
+    <pre>REFUSED: issuing 19.501 ampoule of Pethidine injection 50 mg/mL would take the
+balance below nought — the register holds 19.5 ampoule. Nothing has been
+recorded. Either the quantity is wrong, or a receipt has not been entered, or
+stock is missing: count the stock and find out which before you record anything</pre>
+
+    <h3>2. The log is append-only, with no exceptions</h3>
+    <p>There is no edit path and no delete path, in the domain, in the HTTP API or in the interface. A mistake is corrected by appending a <em>reversing entry</em> that cancels the whole of one earlier entry, references it by number, and states a reason — which is required, because a reversal with no reason is the thing an inspector asks about. The original entry stays in the register, visibly reversed, with the correction beside it.</p>
+    <pre>no.  recorded at            entry                        in    out   balance
+ 2   2026-12-15 04:38:48   Received                     20          20
+ 3   2026-12-15 04:38:48   Issued  [cancelled by 4]           0.5   19.5
+ 4   2026-12-15 04:38:48   Correction — cancels issue 3  0.5        20</pre>
+    <p>A correction cannot itself be corrected and an entry cannot be corrected twice. Reversing a <em>receipt</em> takes that stock back out, so it is refused if that would drive the balance below nought — the same rule as an ordinary issue.</p>
+
+    <h3>3. Two different dates, never conflated</h3>
+    <p>Every entry carries the time it was <strong>recorded</strong>, set from the machine clock at the moment the entry is appended. It cannot be supplied, chosen or back-dated: the caller does not get to set it, and the register refuses an entry whose recording time would fall before the entry above it. If your clock has gone backwards, the tool says so and records nothing.</p>
+    <p>Separately, and clearly labelled as your own assertion, an entry may carry the date you say the stock actually moved. The register never uses it to order entries or to work out a balance. Where a stated movement date is earlier than one on a row above it — ordinary enough when an entry is written up on the Monday for something that happened on the Saturday — the row is marked, because that is the first thing somebody reading down the page will ask about.</p>
+
+    <h3>4. Tamper-evident, and what that does and does not mean</h3>
+    <p>Each entry stores the SHA-256 hash of the entry before it together with its own content, in a canonical form written by hand so the bytes cannot move. <strong>Verify</strong> re-walks the chain from the beginning and reports the first entry that does not hold up, by entry number and by position in the file:</p>
+    <pre>CHAIN BROKEN at entry 4 (position 4 in the file)
+entry 4 has been altered: its contents now hash to a91c4f0b2e77…, but the hash
+stored with it is 3d5e8a1c90bb…. Compare it against your printed or exported
+copy to see what was changed</pre>
+    <p>It catches an altered entry, an entry removed from the middle, a reordered pair, an entry inserted, and a back-dated recording time — even where somebody who understands the scheme has recomputed the hashes to match.</p>
+    <p>What it <em>cannot</em> catch on its own is entries removed from the end of the file: there is nothing left to disagree with. That is what the <strong>head hash</strong> is for. One value commits to the entire register; the tool prints it at startup, shows it on screen, and writes it into the foot of every export. Write it down, photograph it, or read it into a book somebody else keeps, and give it back to Verify next time — a truncated register is then caught too.</p>
+    <p>And what no hash chain can show: that what was typed in was true. It proves nothing has changed since it was recorded. It cannot prove that a movement which never happened was not recorded, or that one which did happen was recorded at all.</p>
+
+    <h3>5. Quantities are integers, never binary floats</h3>
+    <p>A quantity in this register is the thing that turns a clerical slip into a criminal matter. Every quantity is held as a whole number of thousandths of that drug's own unit — exact for every tablet, capsule, patch, ampoule and vial, and exact to a thousandth of a millilitre. It is never parsed, stored, added or printed through a binary floating-point value at any point, including on the wire: quantities travel as JSON <em>strings</em>, because a JSON number would be read back by a browser as a 64-bit float. Fifty ampoules less a hundred half-ampoules is exactly nought here, and a balance of nought is exactly nought rather than something within a whisker of it.</p>
+    <p>The unit is explicit everywhere — in the data model, in the interface, in the export — and once anything has been recorded against a drug its unit can no longer be changed, because every quantity already in the register is counted in it.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small pharmacies, clinics, nursing homes, dispensaries and hospital wards in <strong>India</strong> and the <strong>Philippines</strong> that hold and dispense narcotic or psychotropic drugs — the ones without a pharmacy information system, where the register is a bound book and the person keeping it is also the person dispensing.</p>
+    <p>It suits a single cabinet, a single site and a handful of substances. It is not a dispensing system, not a stock-ordering system and not a prescription validator.</p>
+
+    <h2>The rules</h2>
+    <p>Controlled substances are regulated in both markets, and the instruments are real:</p>
+    <ul>
+      <li><strong>India</strong> — the <strong>Narcotic Drugs and Psychotropic Substances Act, 1985</strong> and the <strong>NDPS Rules</strong> made under it, with state NDPS rules alongside them. Narcotic and psychotropic substances are also controlled under the <strong>Drugs and Cosmetics Act, 1940</strong> and its Rules.</li>
+      <li><strong>Philippines</strong> — the <strong>Comprehensive Dangerous Drugs Act of 2002 (Republic Act No. 9165)</strong>, administered by the <strong>Philippine Drug Enforcement Agency (PDEA)</strong>, with the <strong>Food and Drug Administration</strong> regulating the establishments that handle them.</li>
+    </ul>
+
+    <div class="note">
+      <p><strong>What this tool does not do is tell you what those rules say.</strong> It ships <em>no</em> schedule classifications, <em>no</em> register-format field layout presented as prescribed, <em>no</em> retention periods and <em>no</em> penalty figures. Not one number in this tool comes from an instrument.</p>
+      <p>That is deliberate, and it is the opposite of what a tool like this usually does. Which substances sit in which schedule is set by notification and changes. A plausible list shipped in software would be wrong somewhere, would be believed anyway, and would be believed precisely because it came out of a computer. So the drug list is a <strong>user-populated data file</strong> with a documented CSV format and a blank template: you type in the drugs you hold, the classification you are working to, and — in its own column — where you got that classification from, so that the next person can check it.</p>
+    </div>
+
+    <h3>The export says what it is</h3>
+    <p>The register exports as a CSV. Its layout is <strong>this tool's own working layout and is not a prescribed register format</strong>. We could not source the currently prescribed field order for either market, and inventing one that merely looks official is how a pharmacy ends up handing an inspector the wrong document. So the file says so on its first line, before anything else:</p>
+    <pre>THIS LAYOUT IS THIS TOOL'S OWN WORKING LAYOUT AND IS NOT A PRESCRIBED REGISTER
+FORMAT. Check it against the register format currently prescribed for you before
+relying on it. This file is a record-keeping aid, not legal advice, and does not
+make anyone compliant.</pre>
+    <p>The same words appear beside the download button and in the README. Every entry's hash and previous hash travel in the export, and the register's head hash is written at the foot, so a filed or printed copy commits to the state of the register at the moment it was taken.</p>
+
+    <h2>Counting the shelf</h2>
+    <p>You can compare a physical count against the derived balance. The comparison <strong>records nothing</strong>, and there is deliberately no way to adjust the register to agree with a count — which is the feature most stock tools have and this one refuses:</p>
+    <pre>2 ampoule SHORT. The register says 19.5 and the shelf holds 17.5. Stock is
+unaccounted for, or an issue was made and never entered. This register cannot be
+adjusted to agree with the count — find out which, and if a real movement was
+never recorded, record it now.</pre>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o narcotics-dangerous-drugs-register .
+./narcotics-dangerous-drugs-register
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./narcotics-dangerous-drugs-register -addr 127.0.0.1:8137 -data ~/cd-register.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Start on the <strong>Drug list</strong> tab — it is empty, and that is on purpose. Add the drugs you actually hold, then record your opening stock as a receipt with a note saying so.</p>
+
+    <h2>Where your data is, and who can read it</h2>
+    <p>In one JSON file at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds your drug list, every entry, and the prescriber names, patient names and patient references on them. It is written with owner-only permissions, and written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. A write that cannot reach the disk rolls the entry back out of memory, because an entry the program believes in and the file does not is a phantom movement.</p>
+    <p><strong>Who can read that file:</strong> anyone who can read that path on this computer, and anyone who can read a backup of it. Owner-only permissions on a shared or administered machine still mean the owner and anyone with administrator rights. Nothing is sent anywhere by this tool — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any regulator's system — so where that file sits, and who has the password to this machine, is the whole of its security.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>Derived running balances</h3>
+        <p>Every figure replayed from the entries, per drug, with the balance after each row shown down the register. No stored total exists to be edited.</p>
+      </div>
+      <div class="feat">
+        <h3>A refusal that means it</h3>
+        <p>An issue larger than the balance is refused with nothing recorded, and the message tells you the three things it could be. Reversing a receipt is held to the same rule.</p>
+      </div>
+      <div class="feat">
+        <h3>A real hash chain</h3>
+        <p>SHA-256 over the previous hash and a canonical form of every field. Verify re-walks it and names the entry where it breaks, and the position in the file.</p>
+      </div>
+      <div class="feat">
+        <h3>A head hash to write down</h3>
+        <p>One value committing to the whole register, printed at startup, shown on screen and written into every export — the only thing that catches a register cut short.</p>
+      </div>
+      <div class="feat">
+        <h3>Corrections, not edits</h3>
+        <p>A reversing entry that names what it cancels and why. The original stays, visibly reversed. No edit path and no delete path exists to be found.</p>
+      </div>
+      <div class="feat">
+        <h3>Prescriber and patient capture</h3>
+        <p>Required on every issue — a prescriber by name, a patient by name or by a reference your own records resolve — and held only on this machine.</p>
+      </div>
+      <div class="feat">
+        <h3>Exact quantities</h3>
+        <p>Integer thousandths of the drug's own unit, never a binary float, with the unit explicit in the model, the screen and the file. Strings on the wire, so no browser rounds one.</p>
+      </div>
+      <div class="feat">
+        <h3>Your own drug list</h3>
+        <p>User-populated, with a documented CSV format, a blank template, and a column for where each classification came from. No schedules ship with this tool.</p>
+      </div>
+      <div class="feat">
+        <h3>A stock count that records nothing</h3>
+        <p>Compare the shelf against the register and get the difference in plain words. There is no "adjust to match", and there never will be.</p>
+      </div>
+    </div>
+
+    <h2>Where we stopped short</h2>
+    <details class="assumptions" open>
+      <summary>Every place this tool refuses to assert something</summary>
+      <p><strong>No schedule classifications.</strong> None, for either market. Which substances sit in which schedule is set by notification and changes. The schedule column is free text you fill in, beside a column for the instrument you took it from.</p>
+      <p><strong>No prescribed register layout.</strong> The export is this tool's own working layout, and says so on its own first line, in the interface and in the README. Check it against the register format currently prescribed for you.</p>
+      <p><strong>No retention periods.</strong> How long a controlled-drugs register must be kept, and in what form, is set by the rules that apply to you. The tool keeps everything for ever and deletes nothing, which is a property of being append-only rather than a statement about any retention rule.</p>
+      <p><strong>No penalty figures.</strong> Not a fine, not a term, not a multiplier. Nothing in this tool tells you what happens if the register is wrong.</p>
+      <p><strong>No reporting thresholds, forms or filing deadlines.</strong> The tool exports a file; it does not know what you have to file, to whom, or when.</p>
+      <p><strong>No fee table and no prices.</strong> There is no money in this tool at all.</p>
+      <p><strong>Who may keep the register, who may witness an entry, and who may dispense</strong> are questions about your licence and your staff, not about software. The tool asks who recorded an entry and who witnessed it, and records exactly what you type.</p>
+    </details>
+
+    <div class="note">
+      <p><strong>This is a record-keeping aid. It is not legal advice, and it does not make anyone compliant.</strong> It submits nothing on anyone's behalf and is connected to no regulator's system. It knows only what you typed in: a movement you did not enter cannot appear, and a quantity typed wrongly stays wrong — correctly hashed, and still wrong.</p>
+      <p>Confirm the register format, the classifications, the retention period and every requirement with the authority that applies to you — your state drugs controller or the Narcotics Control Bureau in India, PDEA or the FDA in the Philippines — before relying on anything produced here.</p>
+    </div>
+
+    <h2>Source</h2>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/narcotics-dangerous-drugs-register.git
+cd narcotics-dangerous-drugs-register
+go test ./...
+go run .</pre>
+    <p>MIT licensed. Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>, a set of free, offline-first tools for micro and small businesses in India and the Philippines.</p>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

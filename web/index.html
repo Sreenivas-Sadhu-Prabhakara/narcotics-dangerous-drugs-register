@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Narcotics &amp; Dangerous Drugs Register · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Controlled Drugs Register <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Health &amp; pharmacy · India and the Philippines</p>
+    <h1>Running-balance register for narcotic and psychotropic drugs</h1>
+    <p class="lede">Every balance here is worked out by replaying the entries, not read from a stored total. The log is append-only and hash-chained: nothing can be edited, nothing can be deleted, and any alteration breaks the chain at a point this tool will name.</p>
+    <div class="who">
+      <span class="pill">Pharmacies and clinics dispensing controlled drugs</span>
+      <span class="pill reg">NDPS Rules (IN) · PDEA / FDA dangerous drugs rules (PH)</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="chainline" id="chainline" role="status" aria-live="polite"></div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="stock" aria-pressed="true">Balances</button>
+    <button type="button" data-tab="receive" aria-pressed="false">Record a receipt</button>
+    <button type="button" data-tab="issue" aria-pressed="false">Record an issue</button>
+    <button type="button" data-tab="ledger" aria-pressed="false">Register for one drug</button>
+    <button type="button" data-tab="correct" aria-pressed="false">Correct an entry</button>
+    <button type="button" data-tab="verify" aria-pressed="false">Verify the chain</button>
+    <button type="button" data-tab="drugs" aria-pressed="false">Drug list</button>
+    <button type="button" data-tab="data" aria-pressed="false">Export &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── balances ───────── -->
+  <section class="card panel" id="panel-stock">
+    <h2>What the register says is in stock</h2>
+    <div class="counts" id="stock-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="stock-table">
+        <thead>
+          <tr>
+            <th>Drug</th><th>Schedule <span class="hint">yours</span></th><th class="num">Received</th>
+            <th class="num">Issued</th><th class="num">Balance</th><th>Unit</th>
+            <th class="num">Entries</th><th>Last recorded</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="stock-empty" hidden>Nothing on the register yet. Start with the <strong>Drug list</strong> tab: this tool ships no drug list, because which substances sit in which schedule is set by notification and changes. Put in the drugs you actually hold, then record your opening stock as a receipt.</p>
+
+    <h3 class="sub">Count the shelf against the register</h3>
+    <p class="hint">A physical count records nothing. There is deliberately no way to adjust the register to agree with a count: if the two disagree, the answer is to find out why, and if a real movement was never entered, to enter it.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="check-drug">Drug</label>
+        <select id="check-drug"></select>
+      </div>
+      <div class="field">
+        <label for="check-counted">Counted on the shelf</label>
+        <div class="inp"><input type="text" id="check-counted" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn ghost" type="button" id="check-run">Compare</button>
+      </div>
+    </div>
+    <div id="check-result"></div>
+  </section>
+
+  <!-- ───────── receipt ───────── -->
+  <section class="card panel" id="panel-receive" hidden>
+    <h2>Record a receipt</h2>
+    <p class="hint">Stock coming in: a delivery, a transfer in, a return to stock. Your opening balance goes in here too, as a receipt with a note saying so.</p>
+    <form id="receive-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="r-drug">Drug</label>
+          <select id="r-drug" required></select>
+        </div>
+        <div class="field">
+          <label for="r-qty">Quantity <span class="hint" id="r-unit"></span></label>
+          <div class="inp"><input type="text" id="r-qty" inputmode="decimal" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-supplier">Received from <span class="hint">supplier, hospital, department</span></label>
+          <div class="inp"><input type="text" id="r-supplier" required></div>
+        </div>
+        <div class="field">
+          <label for="r-invoice">Invoice or transfer reference</label>
+          <div class="inp"><input type="text" id="r-invoice"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-date">Date the stock actually arrived <span class="hint">your own statement, not this tool's observation</span></label>
+          <div class="inp"><input type="date" id="r-date"></div>
+        </div>
+        <div class="field">
+          <label for="r-by">Recorded by <span class="hint">required on every entry</span></label>
+          <div class="inp"><input type="text" id="r-by" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-witness">Witness</label>
+          <div class="inp"><input type="text" id="r-witness"></div>
+        </div>
+        <div class="field">
+          <label for="r-note">Note</label>
+          <div class="inp"><input type="text" id="r-note"></div>
+        </div>
+      </div>
+      <p class="note">The entry is stamped with the time it is recorded, which you cannot set. The date above is a separate field, labelled as your own assertion about when the stock moved, and the register never uses it to order entries or work out a balance.</p>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Append this receipt</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── issue ───────── -->
+  <section class="card panel" id="panel-issue" hidden>
+    <h2>Record an issue</h2>
+    <p class="hint">Stock going out: dispensed against a prescription, administered, destroyed, transferred out. An issue larger than the derived balance is refused outright.</p>
+    <form id="issue-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="i-drug">Drug</label>
+          <select id="i-drug" required></select>
+        </div>
+        <div class="field">
+          <label for="i-qty">Quantity <span class="hint" id="i-unit"></span></label>
+          <div class="inp"><input type="text" id="i-qty" inputmode="decimal" required></div>
+        </div>
+      </div>
+      <p class="balhint" id="i-balance"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="i-prescriber">Prescriber <span class="hint">required</span></label>
+          <div class="inp"><input type="text" id="i-prescriber" required></div>
+        </div>
+        <div class="field">
+          <label for="i-reg">Prescriber's registration number</label>
+          <div class="inp"><input type="text" id="i-reg"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="i-patient">Patient <span class="hint">name, or a reference below</span></label>
+          <div class="inp"><input type="text" id="i-patient"></div>
+        </div>
+        <div class="field">
+          <label for="i-patientref">Patient reference <span class="hint">your own record number</span></label>
+          <div class="inp"><input type="text" id="i-patientref"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="i-rx">Prescription reference</label>
+          <div class="inp"><input type="text" id="i-rx"></div>
+        </div>
+        <div class="field">
+          <label for="i-date">Date it was actually dispensed <span class="hint">your own statement</span></label>
+          <div class="inp"><input type="date" id="i-date"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="i-by">Recorded by <span class="hint">required on every entry</span></label>
+          <div class="inp"><input type="text" id="i-by" required></div>
+        </div>
+        <div class="field">
+          <label for="i-witness">Witness</label>
+          <div class="inp"><input type="text" id="i-witness"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="i-note">Note</label>
+        <div class="inp"><input type="text" id="i-note"></div>
+      </div>
+      <p class="note">Prescriber and patient details stay in the data file on this machine. Nothing is sent anywhere. Who can read that file is a question about this computer, not about this tool — see <strong>Export &amp; settings</strong>.</p>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Append this issue</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── ledger ───────── -->
+  <section class="card panel" id="panel-ledger" hidden>
+    <h2>The register for one drug</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="l-drug">Drug</label>
+        <select id="l-drug"></select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn ghost" type="button" id="ledger-print">Print this register</button>
+      </div>
+    </div>
+    <div id="ledger-head"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="ledger-table">
+        <thead>
+          <tr>
+            <th class="num">No.</th><th>Recorded at <span class="hint">UTC</span></th><th>Entry</th>
+            <th class="num">In</th><th class="num">Out</th><th class="num">Balance</th>
+            <th>Movement date <span class="hint">stated</span></th><th>From / to whom</th><th>By</th><th>Hash</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="ledger-empty" hidden>No movement has ever been recorded for this drug. That is not the same as a balance that has reached nought.</p>
+    <p class="note">The rows are in recording order and the balance column is the replayed running balance after each row. Where a stated movement date is earlier than one above it, the row is marked — that is ordinary when an entry is written up later, but it is the first thing an inspector reading down the page will ask about.</p>
+  </section>
+
+  <!-- ───────── correct ───────── -->
+  <section class="card panel" id="panel-correct" hidden>
+    <h2>Correct an entry</h2>
+    <p class="hint">There is no edit and no delete, here or anywhere in this tool. A correction appends a reversing entry that cancels the whole of one earlier entry, references it, and says why. The original stays in the register, visibly reversed.</p>
+    <form id="correct-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="c-seq">Entry number to correct</label>
+          <div class="inp"><input type="number" id="c-seq" min="1" step="1" required></div>
+        </div>
+        <div class="field">
+          <label for="c-by">Recorded by <span class="hint">required</span></label>
+          <div class="inp"><input type="text" id="c-by" required></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-reason">Why <span class="hint">required — a reversal with no reason is the thing an inspector asks about</span></label>
+        <div class="inp"><input type="text" id="c-reason" required></div>
+      </div>
+      <div id="correct-preview"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Append the correction</button>
+      </div>
+    </form>
+    <p class="note">A correction cannot itself be corrected, and an entry cannot be corrected twice. If a correction was the wrong move, record the receipt or issue you actually meant and say in its note what happened. Reversing a receipt takes that stock back out, so it is refused if that would drive the balance below nought.</p>
+  </section>
+
+  <!-- ───────── verify ───────── -->
+  <section class="card panel" id="panel-verify" hidden>
+    <h2>Verify the chain</h2>
+    <p class="hint">Every entry stores the SHA-256 hash of the entry before it together with its own content. Verifying re-walks the whole chain and names the exact entry where it breaks.</p>
+    <div class="field">
+      <label for="v-head">Head hash you recorded earlier <span class="hint">optional, and the only thing that catches entries cut off the end</span></label>
+      <div class="inp"><input type="text" id="v-head" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="verify-run">Verify now</button>
+    </div>
+    <div id="verify-result"></div>
+    <h3 class="sub">The head hash</h3>
+    <p class="hint">This one value commits to the whole register. Write it down, photograph it, or read it into a book somebody else keeps. A hash chain catches alteration, deletion and reordering on its own; it cannot catch entries removed from its own end, because there is nothing left to disagree with. The head hash you recorded can.</p>
+    <pre id="head-hash"></pre>
+    <p class="note">What this does <em>not</em> prove: that what was typed in was true. A hash chain shows that nothing has changed since it was recorded. It cannot show that a movement which never happened was not recorded, or that one which did happen was recorded at all.</p>
+  </section>
+
+  <!-- ───────── drugs ───────── -->
+  <section class="card panel" id="panel-drugs" hidden>
+    <h2>Your drug list</h2>
+    <p class="hint"><strong>This tool ships no drug list and asserts no schedule classification.</strong> Which substances sit in which schedule is set by notification and changes; a list invented here would be wrong somewhere and would be believed anyway. Put in the drugs you hold, from the instrument in front of you, and record where that classification came from so the next person can check it.</p>
+    <form id="drug-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="d-id">Short code <span class="hint">letters, digits, hyphens</span></label>
+          <div class="inp"><input type="text" id="d-id" required></div>
+        </div>
+        <div class="field">
+          <label for="d-name">Name</label>
+          <div class="inp"><input type="text" id="d-name" required></div>
+        </div>
+        <div class="field">
+          <label for="d-unit">Unit <span class="hint">the smallest thing you count it in</span></label>
+          <div class="inp"><input type="text" id="d-unit" required placeholder="tablet, ampoule, mL"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="d-strength">Strength</label>
+          <div class="inp"><input type="text" id="d-strength" placeholder="10 mg, 100 mg/2 mL"></div>
+        </div>
+        <div class="field">
+          <label for="d-form">Form</label>
+          <div class="inp"><input type="text" id="d-form" placeholder="tablet, capsule, ampoule, solution"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="d-schedule">Schedule <span class="hint">as it applies to you — typed in, never suggested</span></label>
+          <div class="inp"><input type="text" id="d-schedule"></div>
+        </div>
+        <div class="field">
+          <label for="d-source">Where that classification came from</label>
+          <div class="inp"><input type="text" id="d-source" placeholder="notification, circular, date, page"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="d-notes">Notes</label>
+        <div class="inp"><input type="text" id="d-notes"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save this drug</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+    </form>
+
+    <h3 class="sub">On the list</h3>
+    <div class="tablewrap">
+      <table class="breakdown board" id="drug-table">
+        <thead>
+          <tr><th>Code</th><th>Drug</th><th>Unit</th><th>Schedule</th><th>Source</th><th class="num">Entries</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="drug-empty" hidden>Nothing on the list yet.</p>
+    <p class="note">A drug's unit cannot be changed once anything is recorded against it, because every quantity already in the register is counted in it. A drug with entries can never be deleted — retire it instead; the register keeps what was recorded.</p>
+
+    <h3 class="sub">Spreadsheet in and out</h3>
+    <div class="btnrow">
+      <a class="btn ghost" href="/api/drugs-template.csv" download>Download a blank template</a>
+      <a class="btn ghost" href="/api/drugs.csv" download>Download your list</a>
+    </div>
+    <div class="field">
+      <label for="drug-import">Paste a drug list CSV</label>
+      <textarea id="drug-import" rows="5" spellcheck="false"></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="drug-import-run">Import</button>
+    </div>
+    <div id="import-report"></div>
+  </section>
+
+  <!-- ───────── data & settings ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Export the register</h2>
+    <p class="note" id="export-notice"></p>
+    <div class="row3">
+      <div class="field">
+        <label for="x-drug">Drug</label>
+        <select id="x-drug"><option value="">Every drug</option></select>
+      </div>
+      <div class="field">
+        <label for="x-from">Recorded from</label>
+        <div class="inp"><input type="date" id="x-from"></div>
+      </div>
+      <div class="field">
+        <label for="x-to">Recorded to</label>
+        <div class="inp"><input type="date" id="x-to"></div>
+      </div>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="x-identify" checked> Include prescriber and patient columns</label>
+    </div>
+    <p class="hint">Leave the prescriber and patient columns in for a copy an inspector will read. Take them out for a copy that leaves this building for any other reason: the rest of the register is still complete and the withheld columns are marked as withheld, not blank.</p>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="export-run">Download the register</button>
+    </div>
+
+    <h3 class="sub">Who is keeping this register</h3>
+    <p class="hint">Printed on nothing and sent nowhere; it sits in your data file so that whoever opens it knows whose register it is.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="f-name">Pharmacy or clinic</label>
+        <div class="inp"><input type="text" id="f-name"></div>
+      </div>
+      <div class="field">
+        <label for="f-licence">Licence number</label>
+        <div class="inp"><input type="text" id="f-licence"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="f-person">Person in charge</label>
+        <div class="inp"><input type="text" id="f-person"></div>
+      </div>
+      <div class="field">
+        <label for="f-market">Rules you are working to</label>
+        <select id="f-market">
+          <option value="">Not stated</option>
+          <option value="IN">India — NDPS Rules</option>
+          <option value="PH">Philippines — PDEA / FDA dangerous drugs rules</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-address">Address</label>
+      <div class="inp"><input type="text" id="f-address"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="facility-save">Save</button>
+    </div>
+
+    <h3 class="sub">Where your data is</h3>
+    <pre id="data-file-full"></pre>
+    <p class="note"><strong>Who can read this file:</strong> anyone who can read that path on this computer, and anyone who can read a backup of it. It is written readable by its owner only, which on a shared or administered machine still means the owner and anyone with administrator rights. It holds prescriber names, patient names and patient references. Nothing is sent anywhere by this tool — there is no account, no telemetry and no outbound connection of any kind — so where that file sits, and who has the password to this machine, is the whole of its security.</p>
+    <p class="note">This is a record-keeping aid. It is not legal advice, it does not make anyone compliant, it submits nothing on anyone's behalf, and it is connected to no regulator's system. It knows only what you typed in.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/narcotics-dangerous-drugs-register/">About this tool</a></span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
